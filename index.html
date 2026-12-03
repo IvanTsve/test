@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Автоматичен каталог на HTML страниците в GitHub Pages">
+  <title>HTML оркестратор</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #eef2ff;
+      background: #070b14;
+      --panel: rgba(15, 23, 42, .78);
+      --panel-hover: rgba(22, 33, 56, .96);
+      --border: rgba(148, 163, 184, .18);
+      --muted: #94a3b8;
+      --success: #86efac;
+      --danger: #fca5a5;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(circle at 8% 0%, rgba(37, 99, 235, .2), transparent 34rem),
+        radial-gradient(circle at 92% 8%, rgba(124, 58, 237, .18), transparent 30rem),
+        #070b14;
+    }
+
+    .shell {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 64px 0 48px;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 30px;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      color: #bfdbfe;
+      font-size: .82rem;
+      font-weight: 800;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 18px var(--success);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.4rem, 7vw, 5rem);
+      line-height: .98;
+      letter-spacing: -.055em;
+    }
+
+    .subtitle {
+      max-width: 62ch;
+      margin: 18px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .stats {
+      min-width: 150px;
+      padding: 18px 20px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--panel);
+      text-align: center;
+      backdrop-filter: blur(16px);
+    }
+
+    .stats strong {
+      display: block;
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .stats span {
+      display: block;
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: .82rem;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .search { position: relative; }
+
+    .search span {
+      position: absolute;
+      top: 50%;
+      left: 18px;
+      transform: translateY(-50%);
+      color: #64748b;
+      pointer-events: none;
+    }
+
+    input, button {
+      height: 52px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: #e2e8f0;
+      background: var(--panel);
+      font: inherit;
+      backdrop-filter: blur(16px);
+    }
+
+    input {
+      width: 100%;
+      padding: 0 18px 0 48px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: rgba(96, 165, 250, .7);
+      box-shadow: 0 0 0 4px rgba(59, 130, 246, .12);
+    }
+
+    button {
+      padding: 0 18px;
+      cursor: pointer;
+      font-weight: 750;
+    }
+
+    button:hover { border-color: rgba(96, 165, 250, .5); background: var(--panel-hover); }
+    button:disabled { cursor: wait; opacity: .65; }
+
+    .status {
+      min-height: 24px;
+      margin: 0 2px 18px;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .status.error { color: var(--danger); }
+    .status.success { color: var(--success); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 15px;
+    }
+
+    .card {
+      position: relative;
+      display: flex;
+      min-height: 168px;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 22px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      color: inherit;
+      background: var(--panel);
+      text-decoration: none;
+      backdrop-filter: blur(16px);
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      right: -42px;
+      bottom: -58px;
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background: rgba(96, 165, 250, .12);
+    }
+
+    .card:hover {
+      border-color: rgba(96, 165, 250, .48);
+      background: var(--panel-hover);
+      transform: translateY(-4px);
+    }
+
+    .file-icon {
+      display: grid;
+      width: 43px;
+      height: 43px;
+      place-items: center;
+      border: 1px solid rgba(147, 197, 253, .22);
+      border-radius: 12px;
+      color: #bfdbfe;
+      background: rgba(59, 130, 246, .1);
+      font-size: .72rem;
+      font-weight: 900;
+    }
+
+    .card h2 {
+      margin: 17px 0 0;
+      overflow-wrap: anywhere;
+      font-size: 1.05rem;
+      line-height: 1.4;
+    }
+
+    .path {
+      display: block;
+      margin-top: 7px;
+      overflow: hidden;
+      color: #64748b;
+      font-size: .78rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .open {
+      position: relative;
+      z-index: 1;
+      color: #93c5fd;
+      font-size: .84rem;
+      font-weight: 800;
+    }
+
+    .empty {
+      grid-column: 1 / -1;
+      padding: 56px 24px;
+      border: 1px dashed rgba(148, 163, 184, .3);
+      border-radius: 18px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    footer {
+      margin-top: 34px;
+      color: #475569;
+      font-size: .8rem;
+      text-align: center;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      margin-right: 7px;
+      border: 2px solid rgba(148, 163, 184, .28);
+      border-top-color: #60a5fa;
+      border-radius: 50%;
+      vertical-align: -2px;
+      animation: spin .7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 700px) {
+      .shell { padding-top: 38px; }
+      header { align-items: stretch; flex-direction: column; }
+      .stats { align-self: flex-start; min-width: 130px; }
+      .toolbar { grid-template-columns: 1fr; }
+      button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <div class="eyebrow">GitHub Pages Hub</div>
+        <h1>HTML оркестратор</h1>
+        <p class="subtitle">Всички публикувани HTML страници на едно място. Избери файл, за да го отвориш.</p>
+      </div>
+      <div class="stats" aria-live="polite">
+        <strong id="fileCount">—</strong>
+        <span>HTML файла</span>
+      </div>
+    </header>
+
+    <section class="toolbar" aria-label="Инструменти">
+      <label class="search">
+        <span aria-hidden="true">⌕</span>
+        <input id="search" type="search" placeholder="Търси по име или папка…" autocomplete="off">
+      </label>
+      <button id="refresh" type="button">↻ Обнови списъка</button>
+    </section>
+
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <section id="fileGrid" class="grid" aria-label="HTML файлове"></section>
+    <footer>Списъкът се зарежда автоматично от GitHub при всяко отваряне.</footer>
+  </main>
+
+  <script>
+    // При адрес owner.github.io/repository/ не е нужна настройка.
+    // За собствен домейн попълни например: "pm4x/ime-na-repoto".
+    const REPOSITORY_OVERRIDE = "";
+
+    const grid = document.querySelector('#fileGrid');
+    const search = document.querySelector('#search');
+    const refresh = document.querySelector('#refresh');
+    const status = document.querySelector('#status');
+    const count = document.querySelector('#fileCount');
+    let allFiles = [];
+    let siteRoot = new URL('./', location.href);
+
+    function detectRepository() {
+      const configured = new URLSearchParams(location.search).get('repo') || REPOSITORY_OVERRIDE;
+      if (configured && configured.includes('/')) {
+        const [owner, repo] = configured.split('/');
+        return { owner, repo };
+      }
+
+      const suffix = '.github.io';
+      if (!location.hostname.toLowerCase().endsWith(suffix)) return null;
+      const owner = location.hostname.slice(0, -suffix.length);
+      const firstPart = location.pathname.split('/').filter(Boolean)[0];
+      return { owner, repo: firstPart || `${owner}.github.io` };
+    }
+
+    function pageRoot(owner, repo) {
+      const userSite = repo.toLowerCase() === `${owner.toLowerCase()}.github.io`;
+      return new URL(userSite ? '/' : `/${repo}/`, location.origin);
+    }
+
+    function titleFromPath(path) {
+      return path.split('/').pop()
+        .replace(/\.html?$/i, '')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function fileUrl(path) {
+      const encoded = path.split('/').map(encodeURIComponent).join('/');
+      return new URL(encoded, siteRoot).href;
+    }
+
+    function render(files) {
+      grid.replaceChildren();
+      count.textContent = files.length;
+
+      if (!files.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = allFiles.length
+          ? 'Няма файлове, които отговарят на търсенето.'
+          : 'Все още няма други HTML файлове в репото.';
+        grid.append(empty);
+        return;
+      }
+
+      files.forEach(file => {
+        const card = document.createElement('a');
+        card.className = 'card';
+        card.href = fileUrl(file.path);
+
+        const top = document.createElement('div');
+        const icon = document.createElement('div');
+        icon.className = 'file-icon';
+        icon.textContent = 'HTML';
+        const title = document.createElement('h2');
+        title.textContent = titleFromPath(file.path) || file.path;
+        const path = document.createElement('span');
+        path.className = 'path';
+        path.textContent = file.path;
+        top.append(icon, title, path);
+
+        const open = document.createElement('span');
+        open.className = 'open';
+        open.textContent = 'Отвори страницата →';
+        card.append(top, open);
+        grid.append(card);
+      });
+    }
+
+    function applySearch() {
+      const term = search.value.trim().toLocaleLowerCase('bg');
+      render(term
+        ? allFiles.filter(file => file.path.toLocaleLowerCase('bg').includes(term))
+        : allFiles);
+    }
+
+    async function githubRequest(url) {
+      const response = await fetch(url, {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28'
+        },
+        cache: 'no-store'
+      });
+
+      if (!response.ok) {
+        const limited = response.status === 403 &&
+          response.headers.get('x-ratelimit-remaining') === '0';
+        throw new Error(limited
+          ? 'GitHub временно ограничи заявките. Опитай отново след малко.'
+          : `GitHub не върна списъка с файлове (грешка ${response.status}).`);
+      }
+      return response.json();
+    }
+
+    async function loadFiles() {
+      refresh.disabled = true;
+      status.className = 'status';
+      status.innerHTML = '<span class="spinner" aria-hidden="true"></span>Зареждам HTML файловете…';
+
+      try {
+        const repository = detectRepository();
+        if (!repository) {
+          throw new Error('Не мога автоматично да разпозная репото. Попълни REPOSITORY_OVERRIDE в index.html.');
+        }
+
+        const { owner, repo } = repository;
+        siteRoot = pageRoot(owner, repo);
+        const base = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+        const repoData = await githubRequest(base);
+        const tree = await githubRequest(
+          `${base}/git/trees/${encodeURIComponent(repoData.default_branch)}?recursive=1`
+        );
+
+        allFiles = (tree.tree || [])
+          .filter(item => item.type === 'blob' &&
+            /\.html?$/i.test(item.path) &&
+            item.path.toLowerCase() !== 'index.html')
+          .map(item => ({ path: item.path }))
+          .sort((a, b) => a.path.localeCompare(b.path, 'bg', { sensitivity: 'base' }));
+
+        search.value = '';
+        render(allFiles);
+        status.className = 'status success';
+        status.textContent = tree.truncated
+          ? 'Списъкът е зареден, но много голямото репо е съкратено от GitHub.'
+          : `Заредено от ${owner}/${repo}.`;
+      } catch (error) {
+        allFiles = [];
+        render([]);
+        status.className = 'status error';
+        status.textContent = `${error.message} Ако репото е private, списъкът трябва да се генерира от GitHub Actions.`;
+      } finally {
+        refresh.disabled = false;
+      }
+    }
+
+    search.addEventListener('input', applySearch);
+    refresh.addEventListener('click', loadFiles);
+    loadFiles();
+  </script>
+</body>
+</html>
